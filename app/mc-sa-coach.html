@@ -1425,5 +1425,56 @@ function mcSafeName(n){var p=String(n||"").trim().split(/\s+/).filter(Boolean);i
          line-height:1;color:rgba(255,255,255,0.28);background:rgba(0,0,0,0.35);
          padding:3px 6px;border-radius:6px;pointer-events:auto;cursor:pointer;user-select:none;"
   onclick="this.style.fontSize=this.style.fontSize==='9px'?'13px':'9px';this.style.color=this.style.color.indexOf('0.28')>-1?'rgba(201,168,76,0.9)':'rgba(255,255,255,0.28)';">CUBE MC · nameSafe-v1.1 · 2026-11-08</div>
+<script>
+/* protect-v1.0 — MC coach: get the answer from the Worker AFTER the student picks.
+   Paste this into mc-sa-coach.html in a <script> placed AFTER the script that
+   defines selectAnswer() (e.g. just before </body>), then rebuild the DEPLOY copy.
+
+   It wraps the existing selectAnswer(): when the question has no correctAnswer
+   (because the Worker now strips it), it asks POST /check for this one question,
+   copies correctAnswer / explanation / distractors / coach onto it, then runs the
+   original selectAnswer() unchanged. While the Worker still sends answers
+   (STRIP_ANSWERS off) it does nothing, so it is safe to deploy first.
+
+   Order: deploy this page → check MC still works → set STRIP_ANSWERS="on".
+*/
+(function () {
+  if (typeof selectAnswer !== "function" || selectAnswer.__checkWrapped) return;
+  const original = selectAnswer;
+  let busy = false;
+
+  async function wrapped(letter) {
+    if (state.answered || busy) return;
+    const q = state.queue[state.currentIdx];
+    if (q && q.correctAnswer === undefined) {
+      busy = true;
+      document.querySelectorAll(".option-btn").forEach(b => { b.disabled = true; });
+      const subj = q._subjectCode || state.subject;
+      try {
+        // Same code the page already uses for /questions (wallet-v1.1).
+        const qs = (typeof cubeCodeQS === "function") ? cubeCodeQS(subj) : "";
+        const r = await fetch(`${WORKER_URL}/check?x=1${qs}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subject: subj, id: q.id, choice: letter }),
+        });
+        const d = await r.json();
+        if (!r.ok || !d.answer) throw new Error(d.error || ("HTTP " + r.status));
+        Object.assign(q, d.answer);
+      } catch (e) {
+        console.warn("[check] could not get the answer:", e.message);
+        document.querySelectorAll(".option-btn").forEach(b => { b.disabled = false; });
+        busy = false;
+        alert("Couldn't check that answer just now. Please try again.");
+        return;
+      }
+      busy = false;
+    }
+    return original(letter);
+  }
+  wrapped.__checkWrapped = true;
+  selectAnswer = wrapped;   // the option buttons call selectAnswer() by name, so they now use this
+})();
+</script>
 </body>
 </html>
