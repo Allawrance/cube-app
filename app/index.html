@@ -283,7 +283,7 @@
     // ─── SINGLE SOURCE OF TRUTH FOR BUILD VERSION ───────────────────────────
     // Change this ONE line each deploy. The console log AND the corner tag both
     // read from it, so the visible version can never drift out of sync again.
-    window.CUBE_BUILD = "v3.14 · 2026-11-08 · eestask-v1.2 (EES: each element the question names judged separately — named-but-unexplained fires the cap; a verified science error caps at marks − 1; needs Worker v5.0) · was v3.13 · 2026-11-08 · eestask-v1.1 (EES cap needs ≥1 Missing row — partial rows alone never cap; focus tidied + shown as 'What the question asks for'; needs Worker v4.9) · was v3.12 · 2026-11-08 · eestask-v1.0 (EES answer-the-question gate: mark + Write XP capped from eesTaskCheck rows; needs Worker v4.8) · gatelog-v1.0 (Sheet/leaderboard mark now uses the same gate chain as the report — fixes VA coverage + MHIST structure caps not reaching the Sheet) · was v3.11-demo · 2026-11-07 · doorLockdown-v1.1 (saved codes re-checked) · demoIsolation (log/leaderboard send code) · otherBox-v1.0 · doorLockdown-v1.0 · was v3.9-dc6 2026-09-04 · directivecoverage-v1.2 (BusS, advisory + causal-fix + soft-thin cap) · stage1-whole-question-v2.0 · whole-question headings with stimulus boxes recognised · section preambles no longer disqualify a heading · self-contradictory questionNotFound retried once · parse-repair-v1.0 · wallet-v1.1 · classgate-v1.0 · json-multiobject-v1.0 · stage2-stream-v1.0 · buildtag-v1.1 · mhist-argstructure-v1.0 · subjectcode-scope-v1.1 · mhist-argnet-v1.1 · mhist-argscope-v1.1";
+    window.CUBE_BUILD = "v3.15 · 2026-12-19 · scitask-v1.0 (science task check — answer-the-question cap + verified science-error cap — now also runs for BIO / CHEM / PHYS; assess shows JUDGEMENT label; PRO/CON panel shows ~ Partly for a side that is named but not developed; needs Worker v5.3 scitask-v1.0) · was v3.14 · 2026-11-08 · eestask-v1.2 (EES: each element the question names judged separately — named-but-unexplained fires the cap; a verified science error caps at marks − 1; needs Worker v5.0) · was v3.13 · 2026-11-08 · eestask-v1.1 (EES cap needs ≥1 Missing row — partial rows alone never cap; focus tidied + shown as 'What the question asks for'; needs Worker v4.9) · was v3.12 · 2026-11-08 · eestask-v1.0 (EES answer-the-question gate: mark + Write XP capped from eesTaskCheck rows; needs Worker v4.8) · gatelog-v1.0 (Sheet/leaderboard mark now uses the same gate chain as the report — fixes VA coverage + MHIST structure caps not reaching the Sheet) · was v3.11-demo · 2026-11-07 · doorLockdown-v1.1 (saved codes re-checked) · demoIsolation (log/leaderboard send code) · otherBox-v1.0 · doorLockdown-v1.0 · was v3.9-dc6 2026-09-04 · directivecoverage-v1.2 (BusS, advisory + causal-fix + soft-thin cap) · stage1-whole-question-v2.0 · whole-question headings with stimulus boxes recognised · section preambles no longer disqualify a heading · self-contradictory questionNotFound retried once · parse-repair-v1.0 · wallet-v1.1 · classgate-v1.0 · json-multiobject-v1.0 · stage2-stream-v1.0 · buildtag-v1.1 · mhist-argstructure-v1.0 · subjectcode-scope-v1.1 · mhist-argnet-v1.1 · mhist-argscope-v1.1";
 
     // Configure pdf.js worker
     if (typeof pdfjsLib !== 'undefined') {
@@ -935,6 +935,9 @@ const directiveCoverageGate = (a, marks, rawAwarded, config) => {
 };
 
 // ── eestask-v1.0 (EES only): cap = round-half-up(marks × credit ÷ rows) from specialCheck.eesTaskCheck (met 1 / partial 0.5 / absent 0); lowers only; no floor; fail-soft ──
+// scitask-v1.0: the same gate now also runs for Biology, Chemistry and Physics (Worker v5.3 sends the rows).
+const SCI_TASK_SUBJECTS = ["EES", "BIO", "CHEM", "PHYS"];
+const isSciTaskSubject = (code) => SCI_TASK_SUBJECTS.includes(String(code || "").toUpperCase());
 const EES_TASK_PARTIAL_CREDIT = 0.5;
 const EES_TASK_STATUSES = ["met", "partial", "absent"];
 const roundHalfUp = (x) => Math.round(x + 1e-9);
@@ -1921,7 +1924,7 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
   // mhist-argstructure-v1.0: applied last so it can only ever hold the mark down.
   const argGate = mhistStructureGate(String(subjectCode||"").toUpperCase()==="MHIST", a, c.marks, rawAwarded);
   // eestask-v1.0: EES answer-the-question gate (null for every other subject).
-  const eesGate = eesTaskGate(String(subjectCode||"").toUpperCase()==="EES", a, c.marks, rawAwarded);
+  const eesGate = eesTaskGate(isSciTaskSubject(subjectCode), a, c.marks, rawAwarded);
   const awardedFinal = finalMarkFromGates({ cov:covGate, inv:invGate, dir:dirGate, arg:argGate, ees:eesGate }, rawAwarded);
   const displayedMark = marksKnown
     ? `${awardedFinal} / ${c.marks} marks`
@@ -2209,7 +2212,7 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
                 )}
                 {["assess","evaluate","critically evaluate"].includes(dv.verbType) && (
                   <div style={{display:"flex",gap:"6px",flexWrap:"wrap"}}>
-                    {["✅ PRO / BENEFIT","❌ CON / LIMITATION",(dv.verbType==="assess"?"⚖️ VERDICT":"⚖️ IS/IS NOT")].map(w=><span key={w} style={{background:"rgba(230,81,0,0.08)",border:"1px solid #e65100",borderRadius:"5px",padding:"1px 8px",fontWeight:700,color:"#bf360c",fontSize:"11px",fontFamily:"sans-serif"}}>{w}</span>)}
+                    {["✅ PRO / BENEFIT","❌ CON / LIMITATION",(dv.verbType==="assess"?"⚖️ JUDGEMENT":"⚖️ IS/IS NOT")].map(w=><span key={w} style={{background:"rgba(230,81,0,0.08)",border:"1px solid #e65100",borderRadius:"5px",padding:"1px 8px",fontWeight:700,color:"#bf360c",fontSize:"11px",fontFamily:"sans-serif"}}>{w}</span>)}
                   </div>
                 )}
               </div>
@@ -3353,7 +3356,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
         const mx  = isInvT ? dimMax*5 : isProcT ? dimMax*4 : (dimMax*2) + (causalApp?dimMax:0) + (modalApp?dimMax:0);
         // eestask-v1.0: EES gate decided before XP is set — banner, report, Sheet, leaderboard share the lowered Write XP
         const rawAwdSub   = (c1.marks != null && c1.marks !== "") ? Math.min(Math.round((Math.min(sc, mx)/mx)*c1.marks), c1.marks) : null;
-        const eesGateSub  = eesTaskGate(String(config.subjectCode||"").toUpperCase()==="EES", parsed, c1.marks, rawAwdSub);
+        const eesGateSub  = eesTaskGate(isSciTaskSubject(config.subjectCode), parsed, c1.marks, rawAwdSub);
         const writeXpFinal = eesGateSub ? Math.min(eesGatedWriteXP(parsed, causalApp, modalApp, dimMax, eesGateSub.xpScale), mx) : Math.min(sc, mx);
         if (eesGateSub) console.log("CUBE eestask-v1.0 cap", rawAwdSub, "→", eesGateSub.cap, "/", c1.marks, "| Write XP", Math.min(sc, mx), "→", writeXpFinal);
         // Update session XP using correctly capped score and max
@@ -3895,7 +3898,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               ];
           // eestask-v1.0: EES gate once — strip, rubric XP column, feedback count (null off-EES)
           const rawAwdEES = marksKnown ? Math.min(Math.round((Math.min(score,maxScore)/maxScore)*c.marks), c.marks) : null;
-          const eesGateR  = eesTaskGate(String(config.subjectCode||"").toUpperCase()==="EES", a, c.marks, rawAwdEES);
+          const eesGateR  = eesTaskGate(isSciTaskSubject(config.subjectCode), a, c.marks, rawAwdEES);
           const xpScaleR  = eesGateR ? eesGateR.xpScale : null;
           const band = marksKnown ? null : _2c7e13(score, maxScore);
 
@@ -4136,7 +4139,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                             {["SO","BECAUSE","BUT"].map(w=><span key={w} style={{background:"rgba(123,31,162,0.3)",border:"1px solid rgba(206,147,216,0.5)",borderRadius:"5px",padding:"1px 8px",fontWeight:900,color:"#ce93d8",fontSize:"13px",fontFamily:"sans-serif"}}>{w}</span>)}
                           </div>}
                           {["assess","evaluate","critically evaluate"].includes(dv.verbType)&&<div style={{marginTop:"5px",display:"flex",gap:"6px",flexWrap:"wrap"}}>
-                            {["✅ PRO / BENEFIT","❌ CON / LIMITATION",(dv.verbType==="assess"?"⚖️ VERDICT":"⚖️ IS/IS NOT")].map(w=><span key={w} style={{background:"rgba(230,81,0,0.2)",border:"1px solid rgba(255,171,145,0.4)",borderRadius:"5px",padding:"1px 8px",fontWeight:700,color:"#ffab91",fontSize:"13px",fontFamily:"sans-serif"}}>{w}</span>)}
+                            {["✅ PRO / BENEFIT","❌ CON / LIMITATION",(dv.verbType==="assess"?"⚖️ JUDGEMENT":"⚖️ IS/IS NOT")].map(w=><span key={w} style={{background:"rgba(230,81,0,0.2)",border:"1px solid rgba(255,171,145,0.4)",borderRadius:"5px",padding:"1px 8px",fontWeight:700,color:"#ffab91",fontSize:"13px",fontFamily:"sans-serif"}}>{w}</span>)}
                           </div>}
                         </div>
                       ))}
@@ -4802,12 +4805,15 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                   </div>
                   {/* ── PRO / CON rows ── */}
                   {[
-                    [a.specialCheck.assessEvalCheck.hasPRO,"PRO / BENEFIT",a.specialCheck.assessEvalCheck.proText],
-                    [a.specialCheck.assessEvalCheck.hasCON,"CON / LIMITATION",a.specialCheck.assessEvalCheck.conText],
-                  ].map(([ok,label,quote],i)=><div key={i} style={{marginBottom:"8px"}}>
-                    <div style={{display:"flex",gap:"10px",alignItems:"center",fontSize:"13px",fontFamily:"sans-serif"}}><Tick ok={ok}/><span style={{color:"#e8eaf0",fontWeight:600}}>{label}</span></div>
+                    [a.specialCheck.assessEvalCheck.hasPRO,"PRO / BENEFIT",a.specialCheck.assessEvalCheck.proText,a.specialCheck.assessEvalCheck.proStatus],
+                    [a.specialCheck.assessEvalCheck.hasCON,"CON / LIMITATION",a.specialCheck.assessEvalCheck.conText,a.specialCheck.assessEvalCheck.conStatus],
+                  ].map(([ok,label,quote,rawSt],i)=>{
+                    // scitask-v1.0: proStatus/conStatus (Worker v5.3) add "partial" = named, not developed. Older Workers → hasPRO/hasCON as before.
+                    const st = ["met","partial","absent"].includes(String(rawSt||"").toLowerCase()) ? String(rawSt).toLowerCase() : (ok ? "met" : "absent");
+                    return <div key={i} style={{marginBottom:"8px"}}>
+                    <div style={{display:"flex",gap:"10px",alignItems:"center",fontSize:"13px",fontFamily:"sans-serif"}}>{st==="partial"?<span style={{fontSize:"16px"}}>🟡</span>:<Tick ok={st==="met"}/>}<span style={{color:"#e8eaf0",fontWeight:600}}>{label}</span>{st==="partial"&&<span style={{color:"#ffd27a",fontWeight:600}}>~ Partly: named, not developed</span>}</div>
                     {quote&&<div style={{marginLeft:"26px",color:"#ffccbc",fontSize:"15px",fontStyle:"italic",fontFamily:"sans-serif"}}>"{quote}"</div>}
-                  </div>)}
+                  </div>;})}
                   {/* ── Combined judgement row: IS/IS NOT linked directly to arguments ── */}
                   <div style={{marginBottom:"8px"}}>
                     <div style={{display:"flex",gap:"10px",alignItems:"center",fontSize:"13px",fontFamily:"sans-serif",marginBottom:"4px"}}>
