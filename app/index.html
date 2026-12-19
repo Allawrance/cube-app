@@ -283,7 +283,7 @@
     // ─── SINGLE SOURCE OF TRUTH FOR BUILD VERSION ───────────────────────────
     // Change this ONE line each deploy. The console log AND the corner tag both
     // read from it, so the visible version can never drift out of sync again.
-    window.CUBE_BUILD = "v3.15 · 2026-12-19 · scitask-v1.0 (science task check — answer-the-question cap + verified science-error cap — now also runs for BIO / CHEM / PHYS; assess shows JUDGEMENT label; PRO/CON panel shows ~ Partly for a side that is named but not developed; needs Worker v5.3 scitask-v1.0) · was v3.14 · 2026-11-08 · eestask-v1.2 (EES: each element the question names judged separately — named-but-unexplained fires the cap; a verified science error caps at marks − 1; needs Worker v5.0) · was v3.13 · 2026-11-08 · eestask-v1.1 (EES cap needs ≥1 Missing row — partial rows alone never cap; focus tidied + shown as 'What the question asks for'; needs Worker v4.9) · was v3.12 · 2026-11-08 · eestask-v1.0 (EES answer-the-question gate: mark + Write XP capped from eesTaskCheck rows; needs Worker v4.8) · gatelog-v1.0 (Sheet/leaderboard mark now uses the same gate chain as the report — fixes VA coverage + MHIST structure caps not reaching the Sheet) · was v3.11-demo · 2026-11-07 · doorLockdown-v1.1 (saved codes re-checked) · demoIsolation (log/leaderboard send code) · otherBox-v1.0 · doorLockdown-v1.0 · was v3.9-dc6 2026-09-04 · directivecoverage-v1.2 (BusS, advisory + causal-fix + soft-thin cap) · stage1-whole-question-v2.0 · whole-question headings with stimulus boxes recognised · section preambles no longer disqualify a heading · self-contradictory questionNotFound retried once · parse-repair-v1.0 · wallet-v1.1 · classgate-v1.0 · json-multiobject-v1.0 · stage2-stream-v1.0 · buildtag-v1.1 · mhist-argstructure-v1.0 · subjectcode-scope-v1.1 · mhist-argnet-v1.1 · mhist-argscope-v1.1";
+    window.CUBE_BUILD = "v3.16 · 2026-12-19 · scitask-v1.1 (BIO/CHEM/PHYS: answer-the-question cap ONLY for an off-question answer — onQuestion false or every row Missing; verified science error still caps at marks − 1; otherwise rows show as uncapped How to improve this answer feedback; needs Worker v5.4) · was v3.15 · 2026-12-19 · scitask-v1.0 (science task check — answer-the-question cap + verified science-error cap — now also runs for BIO / CHEM / PHYS; assess shows JUDGEMENT label; PRO/CON panel shows ~ Partly for a side that is named but not developed; needs Worker v5.3 scitask-v1.0) · was v3.14 · 2026-11-08 · eestask-v1.2 (EES: each element the question names judged separately — named-but-unexplained fires the cap; a verified science error caps at marks − 1; needs Worker v5.0) · was v3.13 · 2026-11-08 · eestask-v1.1 (EES cap needs ≥1 Missing row — partial rows alone never cap; focus tidied + shown as 'What the question asks for'; needs Worker v4.9) · was v3.12 · 2026-11-08 · eestask-v1.0 (EES answer-the-question gate: mark + Write XP capped from eesTaskCheck rows; needs Worker v4.8) · gatelog-v1.0 (Sheet/leaderboard mark now uses the same gate chain as the report — fixes VA coverage + MHIST structure caps not reaching the Sheet) · was v3.11-demo · 2026-11-07 · doorLockdown-v1.1 (saved codes re-checked) · demoIsolation (log/leaderboard send code) · otherBox-v1.0 · doorLockdown-v1.0 · was v3.9-dc6 2026-09-04 · directivecoverage-v1.2 (BusS, advisory + causal-fix + soft-thin cap) · stage1-whole-question-v2.0 · whole-question headings with stimulus boxes recognised · section preambles no longer disqualify a heading · self-contradictory questionNotFound retried once · parse-repair-v1.0 · wallet-v1.1 · classgate-v1.0 · json-multiobject-v1.0 · stage2-stream-v1.0 · buildtag-v1.1 · mhist-argstructure-v1.0 · subjectcode-scope-v1.1 · mhist-argnet-v1.1 · mhist-argscope-v1.1";
 
     // Configure pdf.js worker
     if (typeof pdfjsLib !== 'undefined') {
@@ -938,6 +938,9 @@ const directiveCoverageGate = (a, marks, rawAwarded, config) => {
 // scitask-v1.0: the same gate now also runs for Biology, Chemistry and Physics (Worker v5.3 sends the rows).
 const SCI_TASK_SUBJECTS = ["EES", "BIO", "CHEM", "PHYS"];
 const isSciTaskSubject = (code) => SCI_TASK_SUBJECTS.includes(String(code || "").toUpperCase());
+// scitask-v1.1: BIO/CHEM/PHYS use the lenient coverage rule (cap only an off-question answer) + uncapped feedback.
+const isSciLenient = (code) => ["BIO", "CHEM", "PHYS"].includes(String(code || "").toUpperCase());
+const sciGateOpts = (code) => isSciLenient(code) ? { lenient: true } : undefined;
 const EES_TASK_PARTIAL_CREDIT = 0.5;
 const EES_TASK_STATUSES = ["met", "partial", "absent"];
 const roundHalfUp = (x) => Math.round(x + 1e-9);
@@ -964,7 +967,7 @@ const eesCoverageCredit = (x, st) => {
   if (st === "absent") return 0;
   return String(x.partialReason || "").toLowerCase().trim() === "science-error" ? 1 : EES_TASK_PARTIAL_CREDIT;
 };
-const eesTaskGate = (isEES, a, marks, rawAwarded) => {
+const eesTaskGate = (isEES, a, marks, rawAwarded, sciOpts) => {
   try {
     if (!isEES || rawAwarded === null || rawAwarded === undefined) return null;
     if (!(typeof rawAwarded === "number" && isFinite(rawAwarded))) return null;
@@ -1005,13 +1008,22 @@ const eesTaskGate = (isEES, a, marks, rawAwarded) => {
                evidence: String(r.evidence || "").trim(), note: String(r.note || "").trim(),
                elements: els.map(e => ({ name: String(e.name || "").trim(), status: st(e), note: String(e.note || "").trim() })) };
     });
-    const coverageCap = anyAbsent ? Math.min(marks, roundHalfUp(marks * credit / rows.length)) : marks;
+    const offQuestion = (tc && tc.onQuestion === false) || shown.every(r => r.status === "absent");   // scitask-v1.1
+    const capCoverage = (sciOpts && sciOpts.lenient) ? offQuestion : anyAbsent;   // EES: any Missing row (unchanged)
+    const coverageCap = capCoverage ? Math.min(marks, roundHalfUp(marks * credit / rows.length)) : marks;
     const errorCap = errors.length ? Math.max(0, marks - 1) : marks;
     const cap = Math.min(coverageCap, errorCap);
-    if (cap >= rawAwarded) return null;
+    if (cap >= rawAwarded) {   // the gate only ever LOWERS a mark
+      // scitask-v1.1: feedback mode (BIO/CHEM/PHYS) — nothing capped, but show what to strengthen.
+      if (!(sciOpts && sciOpts.feedback)) return null;
+      const notMet = shown.some(r => r.status !== "met");
+      if (!notMet && !errors.length) return null;
+      return { feedbackOnly: true, cap: rawAwarded, credit, total: rows.length, missing: notMet, errors,
+               focus: eesTidyFocus(tc && tc.focus), rows: shown, xpScale: null };
+    }
     return {
       cap, credit, total: rows.length,
-      missing: anyAbsent && coverageCap < rawAwarded,
+      missing: capCoverage && coverageCap < rawAwarded,
       errors,
       focus: eesTidyFocus(tc && tc.focus),
       rows: shown,
@@ -1050,13 +1062,14 @@ function EesTaskPanel({ gate, marks, print }) {
         head:"#fdba74", headSize:"10px", text:"#fde8d0", textSize:"13px", rowSize:"12.5px", sub:"#e8d5bf", note:"#d9b99a",
         met:"#81c784", partial:"#ffd27a", absent:"#fdba74" };
   const col = st => C[st] || C.absent;
-  const heading = gate.missing ? "Answer the question first — why this mark is capped" : "Check your science — why this mark is capped";
+  const heading = gate.feedbackOnly ? "How to improve this answer" : gate.missing ? "Answer the question first — why this mark is capped" : "Check your science — why this mark is capped";
   return (
     <div className={print ? "pr-no-break" : undefined} style={C.box}>
       <div style={{fontSize:C.headSize,fontWeight:800,letterSpacing:"1.2px",color:C.head,textTransform:"uppercase",marginBottom:"5px"}}>{heading}</div>
       <div style={{fontSize:C.textSize,color:C.text,lineHeight:"1.6",marginBottom:"6px"}}>
+        {gate.feedbackOnly ? <>{gate.focus ? <>What the question asks for: <strong>{gate.focus}</strong>. </> : null}Your response is on the question{gate.errors && gate.errors.length ? ", but it contains a science error, so it cannot receive full marks" : ""}. Your mark has not been capped — strengthen these parts {print ? "next time" : "in your rewrite"}.</> : <>
         {gate.missing && gate.focus ? <>What the question asks for: <strong>{gate.focus}</strong>. </> : null}
-        {gate.missing ? "Your response does not yet do all of that" : "Your response answers the question, but it contains a science error"}, so the mark is capped at <strong>{gate.cap} / {marks}</strong> and your Write XP is reduced to match. Your literacy scores {print ? "below " : ""}still show the writing skills you used — {gate.missing ? "aim them at the question" : "fix the science"} {print ? "next time." : "in your rewrite."}
+        {gate.missing ? "Your response does not yet do all of that" : "Your response answers the question, but it contains a science error"}, so the mark is capped at <strong>{gate.cap} / {marks}</strong> and your Write XP is reduced to match. Your literacy scores {print ? "below " : ""}still show the writing skills you used — {gate.missing ? "aim them at the question" : "fix the science"} {print ? "next time." : "in your rewrite."}</>}
       </div>
       {gate.missing && (
         <div style={{display:"flex",flexDirection:"column",gap:"3px"}}>
@@ -1924,7 +1937,8 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
   // mhist-argstructure-v1.0: applied last so it can only ever hold the mark down.
   const argGate = mhistStructureGate(String(subjectCode||"").toUpperCase()==="MHIST", a, c.marks, rawAwarded);
   // eestask-v1.0: EES answer-the-question gate (null for every other subject).
-  const eesGate = eesTaskGate(isSciTaskSubject(subjectCode), a, c.marks, rawAwarded);
+  const eesGate = eesTaskGate(isSciTaskSubject(subjectCode), a, c.marks, rawAwarded, sciGateOpts(subjectCode));
+  const sciFb = (!eesGate && isSciLenient(subjectCode)) ? eesTaskGate(true, a, c.marks, rawAwarded, { lenient: true, feedback: true }) : null;   // scitask-v1.1: display only
   const awardedFinal = finalMarkFromGates({ cov:covGate, inv:invGate, dir:dirGate, arg:argGate, ees:eesGate }, rawAwarded);
   const displayedMark = marksKnown
     ? `${awardedFinal} / ${c.marks} marks`
@@ -2124,7 +2138,7 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
       )}
 
       {/* eestask-v1.0: EES answer-the-question cap — shown ONLY when the gate lowered the mark. */}
-      <EesTaskPanel gate={eesGate} marks={c.marks} print={true}/>
+      <EesTaskPanel gate={eesGate || sciFb} marks={c.marks} print={true}/>
 
       {/* ── THE QUESTION ── */}
       <div className="pr-question-block pr-no-break">
@@ -3356,7 +3370,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
         const mx  = isInvT ? dimMax*5 : isProcT ? dimMax*4 : (dimMax*2) + (causalApp?dimMax:0) + (modalApp?dimMax:0);
         // eestask-v1.0: EES gate decided before XP is set — banner, report, Sheet, leaderboard share the lowered Write XP
         const rawAwdSub   = (c1.marks != null && c1.marks !== "") ? Math.min(Math.round((Math.min(sc, mx)/mx)*c1.marks), c1.marks) : null;
-        const eesGateSub  = eesTaskGate(isSciTaskSubject(config.subjectCode), parsed, c1.marks, rawAwdSub);
+        const eesGateSub  = eesTaskGate(isSciTaskSubject(config.subjectCode), parsed, c1.marks, rawAwdSub, sciGateOpts(config.subjectCode));
         const writeXpFinal = eesGateSub ? Math.min(eesGatedWriteXP(parsed, causalApp, modalApp, dimMax, eesGateSub.xpScale), mx) : Math.min(sc, mx);
         if (eesGateSub) console.log("CUBE eestask-v1.0 cap", rawAwdSub, "→", eesGateSub.cap, "/", c1.marks, "| Write XP", Math.min(sc, mx), "→", writeXpFinal);
         // Update session XP using correctly capped score and max
@@ -3898,7 +3912,8 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               ];
           // eestask-v1.0: EES gate once — strip, rubric XP column, feedback count (null off-EES)
           const rawAwdEES = marksKnown ? Math.min(Math.round((Math.min(score,maxScore)/maxScore)*c.marks), c.marks) : null;
-          const eesGateR  = eesTaskGate(isSciTaskSubject(config.subjectCode), a, c.marks, rawAwdEES);
+          const eesGateR  = eesTaskGate(isSciTaskSubject(config.subjectCode), a, c.marks, rawAwdEES, sciGateOpts(config.subjectCode));
+          const sciFbR    = (!eesGateR && isSciLenient(config.subjectCode)) ? eesTaskGate(true, a, c.marks, rawAwdEES, { lenient: true, feedback: true }) : null;   // scitask-v1.1: display only
           const xpScaleR  = eesGateR ? eesGateR.xpScale : null;
           const band = marksKnown ? null : _2c7e13(score, maxScore);
 
@@ -4005,7 +4020,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                   </div>
                 )}
                 {/* eestask-v1.0: EES answer-the-question cap — on screen, ONLY when the gate lowered the mark */}
-                <EesTaskPanel gate={eesGateR} marks={c.marks} print={false}/>
+                <EesTaskPanel gate={eesGateR || sciFbR} marks={c.marks} print={false}/>
               </>
               );
             })()}
