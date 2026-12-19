@@ -719,7 +719,8 @@
         "Present evidence or reasoning supporting its effectiveness.",
         "Present evidence or reasoning against or limiting its effectiveness.",
         "Weigh the evidence using quantitative data or specific examples where possible.",
-        "Make an explicit, justified judgement."
+        "State the criterion being judged against (e.g. effect on gene expression, effectiveness, significance).",
+        "Make an explicit, justified judgement against that criterion, starting 'Overall, ... because ...'."
       ],
       "quality_checks": {
         "before_output": [
