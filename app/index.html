@@ -2209,7 +2209,7 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
                 )}
                 {["assess","evaluate","critically evaluate"].includes(dv.verbType) && (
                   <div style={{display:"flex",gap:"6px",flexWrap:"wrap"}}>
-                    {["✅ PRO / BENEFIT","❌ CON / LIMITATION","⚖️ IS/IS NOT"].map(w=><span key={w} style={{background:"rgba(230,81,0,0.08)",border:"1px solid #e65100",borderRadius:"5px",padding:"1px 8px",fontWeight:700,color:"#bf360c",fontSize:"11px",fontFamily:"sans-serif"}}>{w}</span>)}
+                    {["✅ PRO / BENEFIT","❌ CON / LIMITATION",(dv.verbType==="assess"?"⚖️ VERDICT":"⚖️ IS/IS NOT")].map(w=><span key={w} style={{background:"rgba(230,81,0,0.08)",border:"1px solid #e65100",borderRadius:"5px",padding:"1px 8px",fontWeight:700,color:"#bf360c",fontSize:"11px",fontFamily:"sans-serif"}}>{w}</span>)}
                   </div>
                 )}
               </div>
@@ -4136,7 +4136,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                             {["SO","BECAUSE","BUT"].map(w=><span key={w} style={{background:"rgba(123,31,162,0.3)",border:"1px solid rgba(206,147,216,0.5)",borderRadius:"5px",padding:"1px 8px",fontWeight:900,color:"#ce93d8",fontSize:"13px",fontFamily:"sans-serif"}}>{w}</span>)}
                           </div>}
                           {["assess","evaluate","critically evaluate"].includes(dv.verbType)&&<div style={{marginTop:"5px",display:"flex",gap:"6px",flexWrap:"wrap"}}>
-                            {["✅ PRO / BENEFIT","❌ CON / LIMITATION","⚖️ IS/IS NOT"].map(w=><span key={w} style={{background:"rgba(230,81,0,0.2)",border:"1px solid rgba(255,171,145,0.4)",borderRadius:"5px",padding:"1px 8px",fontWeight:700,color:"#ffab91",fontSize:"13px",fontFamily:"sans-serif"}}>{w}</span>)}
+                            {["✅ PRO / BENEFIT","❌ CON / LIMITATION",(dv.verbType==="assess"?"⚖️ VERDICT":"⚖️ IS/IS NOT")].map(w=><span key={w} style={{background:"rgba(230,81,0,0.2)",border:"1px solid rgba(255,171,145,0.4)",borderRadius:"5px",padding:"1px 8px",fontWeight:700,color:"#ffab91",fontSize:"13px",fontFamily:"sans-serif"}}>{w}</span>)}
                           </div>}
                         </div>
                       ))}
@@ -4812,7 +4812,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                   <div style={{marginBottom:"8px"}}>
                     <div style={{display:"flex",gap:"10px",alignItems:"center",fontSize:"13px",fontFamily:"sans-serif",marginBottom:"4px"}}>
                       <Tick ok={a.specialCheck.assessEvalCheck.hasJudgement&&a.specialCheck.assessEvalCheck.judgementLinked}/>
-                      <span style={{color:"#e8eaf0",fontWeight:600}}>Judgement — IS or IS NOT linked directly to your arguments</span>
+                      <span style={{color:"#e8eaf0",fontWeight:600}}>{verbType==="assess"?"Judgement — a verdict on the significance or value, linked directly to your arguments":"Judgement — IS or IS NOT linked directly to your arguments"}</span>
                     </div>
                     {(()=>{
                       const ec = a.specialCheck.assessEvalCheck;
